@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#ccc;font-family:'Courier New',monospace;height:100vh;overflow:hidden;user-select:none}
+.screen{display:none;width:100vw;height:100vh;align-items:center;justify-content:center;flex-direction:column}
+.screen.active{display:flex}
+#title-screen{background:radial-gradient(ellipse at center,#1a0500 0%,#0a0a0a 70%)}
+.title-logo{font-size:clamp(2rem,7vw,4.5rem);font-weight:bold;color:#ff4400;text-shadow:0 0 30px #ff6600;letter-spacing:10px;margin-bottom:8px;animation:flicker 4s infinite}
+.title-sub{font-size:clamp(0.6rem,2vw,0.9rem);color:#555;letter-spacing:5px;margin-bottom:50px}
+@keyframes flicker{0%,90%,100%{opacity:1}92%{opacity:.6}94%{opacity:1}96%{opacity:.4}98%{opacity:1}}
+.btn{background:transparent;border:1px solid #ff4400;color:#ff4400;padding:11px 28px;font-family:'Courier New',monospace;font-size:.9rem;cursor:pointer;letter-spacing:2px;margin:6px;transition:all .2s;min-width:220px}
+.btn:hover{background:#ff4400;color:#0a0a0a;box-shadow:0 0 15px #ff4400}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-g{border-color:#44ff88;color:#44ff88}
+.btn-g:hover{background:#44ff88;color:#0a0a0a;box-shadow:0 0 15px #44ff88}
+.btn-dim{border-color:#333;color:#444}
+.btn-dim:hover{background:#222;color:#666;box-shadow:none}
+h2.stitle{font-size:clamp(.9rem,3vw,1.4rem);color:#ff4400;letter-spacing:4px;margin-bottom:18px;text-align:center}
+.plabel{font-size:.72rem;color:#666;margin-bottom:10px;letter-spacing:3px}
+.cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:10px 0 20px}
+.card{border:1px solid #333;padding:18px 14px;width:165px;cursor:pointer;transition:all .2s;text-align:center;background:#111}
+.card:hover,.card.sel{border-color:#ff4400;box-shadow:0 0 12px #ff440055}
+.cicon{font-size:2.4rem;margin-bottom:8px}
+.cname{font-size:1rem;color:#ff4400;margin-bottom:8px;font-weight:bold}
+.cstat{font-size:.72rem;color:#777;margin:2px 0}
+.cspec{font-size:.68rem;color:#44aaff;margin-top:8px;font-style:italic;line-height:1.4}
+#game-screen{background:#0a0a0a;padding:6px;gap:6px}
+#zone-bar{font-size:.7rem;color:#444;letter-spacing:3px;text-align:center}
+#canvas-wrap{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
+#map-canvas{border:1px solid #1a1a1a;display:block}
+#hud{width:100%;display:flex;gap:8px;justify-content:center}
+.phud{border:1px solid #222;padding:8px 12px;background:#0d0d0d;flex:1;max-width:280px}
+.hname{font-size:.78rem;color:#ff4400;margin-bottom:3px;font-weight:bold}
+.hclass{font-size:.65rem;color:#555;margin-bottom:4px}
+.hpbw{background:#1a0000;height:7px;border-radius:2px;margin-bottom:3px}
+.hpb{height:100%;border-radius:2px;transition:width .3s}
+.hpt{font-size:.65rem;color:#666;margin-bottom:3px}
+.hstats{font-size:.65rem;color:#555}
+.xpbw{background:#1a1200;height:3px;border-radius:2px;margin-top:3px}
+.xpb{background:#ffaa00;height:100%;border-radius:2px;transition:width .3s}
+#ctrl{font-size:.6rem;color:#2a2a2a;text-align:center;margin-top:2px}
+#combat-screen{background:#050505;padding:16px;gap:12px}
+.ctitle{font-size:clamp(.9rem,3vw,1.3rem);color:#ff4400;letter-spacing:4px;text-align:center}
+.arena{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap}
+.ccard{border:1px solid #222;padding:14px;background:#0d0d0d;text-align:center;min-width:140px;max-width:180px}
+.ccard.aturn{border-color:#ffaa00;box-shadow:0 0 12px #ffaa0033}
+.ccard.ecard{border-color:#3a0000}
+.ccard.ecard.aturn{border-color:#ff0000;box-shadow:0 0 12px #ff000033}
+.ccicon{font-size:2.2rem;margin-bottom:4px}
+.ccname{font-size:.85rem;font-weight:bold;margin-bottom:4px}
+.cchp{font-size:.7rem;color:#666;margin-bottom:4px}
+.vs{font-size:1.8rem;color:#ff4400;font-weight:bold}
+#turn-ind{font-size:.78rem;color:#ffaa00;text-align:center;letter-spacing:2px;min-height:18px}
+#cactions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.abtn{background:#0d0d0d;border:1px solid #333;color:#aaa;padding:9px 18px;font-family:'Courier New',monospace;font-size:.8rem;cursor:pointer;transition:all .2s;min-width:110px}
+.abtn:hover:not(:disabled){border-color:#ff4400;color:#ff4400}
+.abtn:disabled{opacity:.3;cursor:not-allowed}
+#clog{border:1px solid #1a1a1a;background:#050505;padding:8px;height:90px;overflow-y:auto;width:100%;max-width:580px;font-size:.7rem;line-height:1.7}
+.le{color:#555}.le.dmg{color:#ff6633}.le.hl{color:#44ff88}.le.sp{color:#44aaff}.le.sys{color:#ffaa00}.le.boss{color:#ff0077}
+.notif{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#111;border:1px solid #ffaa00;padding:8px 18px;font-size:.78rem;color:#ffaa00;z-index:999;pointer-events:none;animation:fn 2.2s ease forwards}
+@keyframes fn{0%{opacity:0;top:26px}15%{opacity:1;top:16px}70%{opacity:1}100%{opacity:0;top:6px}}
+#go-screen,#win-screen{background:#0a0a0a;flex-direction:column;gap:16px;text-align:center}
+.bigico{font-size:5rem}
+.ssum{font-size:.78rem;color:#555;line-height:2.2}
+</style>
+</head>
+<body>
+
+<div id="title-screen" class="screen active">
+  <div class="title-logo">LAST STAND</div>
+  <div class="title-sub">POST-APOCALYPTIC SURVIVAL RPG</div>
+  <button class="btn" onclick="showScreen('mode-screen')">▶ NEW GAME</button>
+  <button class="btn btn-dim" style="margin-top:4px;font-size:.75rem" onclick="alert('P1: Arrow Keys\nP2 (Co-op): WASD\n\nWalk into enemies to fight\nWalk into 📦 for loot\nWalk into 🚪 for next zone\n\nDefeat enemies → gain XP → level up\nKill THE WARDEN to win!')">[ CONTROLS ]</button>
+</div>
+
+<div id="mode-screen" class="screen">
+  <h2 class="stitle">SELECT MODE</h2>
+  <button class="btn" onclick="setMode('solo')">⚔ SOLO — 1 SURVIVOR</button>
+  <button class="btn" onclick="setMode('multi')">⚔⚔ CO-OP — 2 SURVIVORS</button>
+  <button class="btn btn-dim" style="margin-top:16px" onclick="showScreen('title-screen')">← BACK</button>
+</div>
+
+<div id="charselect-screen" class="screen">
+  <h2 class="stitle">CHOOSE YOUR CLASS</h2>
+  <div class="plabel" id="csp-label">PLAYER 1</div>
+  <div class="cards">
+    <div class="card" onclick="pickClass(0)">
+      <div class="cicon">🧑</div>
+      <div class="cname">SURVIVOR</div>
+      <div class="cstat">❤️ HP: 100</div>
+      <div class="cstat">⚔️ ATK: 15</div>
+      <div class="cstat">🛡️ DEF: 10</div>
+      <div class="cstat">💨 AGI: 10</div>
+      <div class="cspec">Special: Adrenaline Rush<br>Restore 25 HP</div>
+    </div>
+    <div class="card" onclick="pickClass(1)">
+      <div class="cicon">🧥</div>
+      <div class="cname">SCAVENGER</div>
+      <div class="cstat">❤️ HP: 75</div>
+      <div class="cstat">⚔️ ATK: 13</div>
+      <div class="cstat">🛡️ DEF: 7</div>
+      <div class="cstat">💨 AGI: 16</div>
+      <div class="cspec">Special: Shadow Strike<br>2× dmg, ignore DEF</div>
+    </div>
+    <div class="card" onclick="pickClass(2)">
+      <div class="cicon">💪</div>
+      <div class="cname">BRAWLER</div>
+      <div class="cstat">❤️ HP: 130</div>
+      <div class="cstat">⚔️ ATK: 20</div>
+      <div class="cstat">🛡️ DEF: 15</div>
+      <div class="cstat">💨 AGI: 6</div>
+      <div class="cspec">Special: Berserker Rage<br>ATK +12 for 3 turns</div>
+    </div>
+  </div>
+  <button class="btn" id="csp-confirm" onclick="confirmClass()" disabled>CONFIRM</button>
+  <button class="btn btn-dim" style="margin-top:6px" onclick="showScreen('mode-screen')">← BACK</button>
+</div>
+
+<div id="game-screen" class="screen">
+  <div id="zone-bar">◈ CITY RUINS ◈</div>
+  <div id="canvas-wrap"><canvas id="map-canvas"></canvas></div>
+  <div id="hud"></div>
+  <div id="ctrl"></div>
+</div>
+
+<div id="combat-screen" class="screen">
+  <div class="ctitle">⚔ ENCOUNTER ⚔</div>
+  <div class="arena" id="arena"></div>
+  <div id="turn-ind">—</div>
+  <div id="cactions"></div>
+  <div id="clog"></div>
+</div>
+
+<div id="go-screen" class="screen">
+  <div class="bigico">💀</div>
+  <h2 class="stitle">YOU FELL</h2>
+  <div class="ssum" id="go-stats"></div>
+  <button class="btn" onclick="resetGame()">↺ TRY AGAIN</button>
+  <button class="btn btn-dim" onclick="showScreen('title-screen')">✕ MAIN MENU</button>
+</div>
+
+<div id="win-screen" class="screen">
+  <div class="bigico">🔥</div>
+  <h2 class="stitle" style="color:#ffaa00;text-shadow:0 0 20px #ffaa00">THE WARDEN FALLS</h2>
+  <div style="color:#555;font-size:.8rem">Humanity survives. For now.</div>
+  <div class="ssum" id="win-stats"></div>
+  <button class="btn btn-g" onclick="resetGame()">↺ PLAY AGAIN</button>
+  <button class="btn btn-dim" onclick="showScreen('title-screen')">✕ MAIN MENU</button>
+</div>
+
+<script>
+const COLS=22,ROWS=14,T=34;
+const CLASSES=[
+  {name:'Survivor', icon:'🧑',color:'#4488ff',hp:100,atk:15,def:10,agi:10,special:'adrenaline'},
+  {name:'Scavenger',icon:'🧥',color:'#44ff88',hp:75, atk:13,def:7, agi:16,special:'shadowstrike'},
+  {name:'Brawler',  icon:'💪',color:'#ff6644',hp:130,atk:20,def:15,agi:6, special:'berserk'},
+];
+const ETYPES=[
+  {name:'Mutant',  icon:'👾',color:'#aa44ff',hp:45, atk:12,def:4, xp:20},
+  {name:'Raider',  icon:'🔪',color:'#ff8844',hp:60, atk:16,def:8, xp:30},
+  {name:'Crawler', icon:'🦠',color:'#88ff44',hp:35, atk:9, def:2, xp:15},
+  {name:'Sentinel',icon:'🤖',color:'#44aaff',hp:80, atk:18,def:12,xp:45},
+];
+const BOSS={name:'THE WARDEN',icon:'☠️',color:'#ff0044',hp:240,atk:28,def:14,xp:300,isBoss:true};
+const LOOT=[
+  {name:'Health Pack',icon:'🩹',type:'heal',val:35},
+  {name:'Stim Shot', icon:'💉',type:'heal',val:55},
+  {name:'Scrap Armor',icon:'🛡️',type:'def',val:3},
+  {name:'Crude Weapon',icon:'🪓',type:'atk',val:4},
+];
+const ZONES=[
+  {name:'CITY RUINS', fc:'#161616',wc:'#2a1a0a',ec:'#ff4400'},
+  {name:'THE SUBWAY', fc:'#0c1318',wc:'#0e2030',ec:'#4488ff'},
+  {name:'WASTELAND',  fc:'#120e06',wc:'#271f06',ec:'#88ff44'},
+];
+
+let G={};
+function initG(){
+  G={mode:'solo',screen:'title',players:[],enemies:[],chests:[],
+     boss:null,bossSpawned:false,enemiesKilled:0,totalKills:0,
+     map:[],zoneIdx:0,cs:null,raf:null,keys:{},
+     lastMove:0,lastEMove:0,startTime:0,
+     selClass:-1,pSelectIdx:0};
+}
+initG();
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  G.screen=id.replace('-screen','');
+}
+
+function setMode(m){G.mode=m;G.players=[];G.pSelectIdx=0;G.selClass=-1;updateCSP();showScreen('charselect-screen')}
+
+function updateCSP(){
+  document.getElementById('csp-label').textContent=G.pSelectIdx===1?'PLAYER 2':'PLAYER 1';
+  document.getElementById('csp-confirm').disabled=true;
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('sel'));
+  G.selClass=-1;
+}
+
+function pickClass(i){
+  G.selClass=i;
+  document.querySelectorAll('.card').forEach((c,j)=>c.classList.toggle('sel',j===i));
+  document.getElementById('csp-confirm').disabled=false;
+}
+
+function confirmClass(){
+  if(G.selClass<0)return;
+  const cl=CLASSES[G.selClass];
+  G.players.push({...cl,id:G.pSelectIdx,maxHp:cl.hp,currHp:cl.hp,
+    level:1,xp:0,xpN:50,alive:true,specialUsed:false,
+    x:G.pSelectIdx===0?2:2,y:G.pSelectIdx===0?2:3});
+  if(G.mode==='multi'&&G.pSelectIdx===0){G.pSelectIdx=1;updateCSP()}
+  else startGame();
+}
+
+// MAP
+function genMap(){
+  G.map=[];G.enemies=[];G.chests=[];G.boss=null;G.bossSpawned=false;G.enemiesKilled=0;
+  for(let y=0;y<ROWS;y++){G.map[y]=[];for(let x=0;x<COLS;x++)G.map[y][x]=x===0||y===0||x===COLS-1||y===ROWS-1?'#':'.';}
+  const walls=[[3,3,4,3],[8,2,2,4],[14,4,3,3],[18,7,2,4],[5,8,4,2],[10,10,3,3],[15,2,2,5],[7,5,2,2],[1,6,3,2],[20,4,1,4]];
+  for(const[wx,wy,ww,wh]of walls)for(let dy=0;dy<wh;dy++)for(let dx=0;dx<ww;dx++){const ny=wy+dy,nx=wx+dx;if(ny>0&&ny<ROWS-1&&nx>0&&nx<COLS-1)G.map[ny][nx]='#';}
+  G.exitX=COLS-2;G.exitY=Math.floor(ROWS/2);G.map[G.exitY][G.exitX]='E';
+  G.bossX=COLS-3;G.bossY=Math.floor(ROWS/2);
+  const cpos=[[6,3],[12,7],[17,4],[4,10],[19,9],[9,5],[2,9],[16,11]];
+  for(const[cx,cy]of cpos)if(G.map[cy][cx]==='.'){G.map[cy][cx]='C';G.chests.push({x:cx,y:cy,item:{...LOOT[~~(Math.random()*LOOT.length)]},open:false});}
+  const epos=[[10,4],[13,2],[17,6],[8,9],[16,10],[11,12],[19,3],[6,7],[14,8],[3,6]];
+  for(const[ex,ey]of epos)if(G.map[ey][ex]==='.')G.enemies.push({...ETYPES[~~(Math.random()*ETYPES.length)],currHp:0,x:ex,y:ey,alive:true,init:false});
+  G.enemies.forEach(e=>{e.currHp=e.hp;e.init=true;});
+}
+
+function startGame(){
+  genMap();
+  G.players[0].x=2;G.players[0].y=2;
+  if(G.players[1]){G.players[1].x=2;G.players[1].y=3;}
+  G.startTime=Date.now();G.zoneIdx=0;
+  document.getElementById('zone-bar').textContent='◈ '+ZONES[0].name+' ◈';
+  showScreen('game-screen');
+  const cw=document.getElementById('canvas-wrap');
+  const sc=Math.min(cw.clientWidth/(COLS*T),(cw.clientHeight-4)/(ROWS*T));
+  const cv=document.getElementById('map-canvas');
+  cv.width=COLS*T;cv.height=ROWS*T;
+  cv.style.width=COLS*T*sc+'px';cv.style.height=ROWS*T*sc+'px';
+  updateHUD();
+  document.getElementById('ctrl').textContent=G.mode==='solo'?'Arrow Keys: Move | Walk into enemies to fight | 📦=Loot | 🚪=Next Zone':'P1: Arrow Keys | P2: WASD | Walk into enemies | 📦=Loot | 🚪=Next Zone';
+  if(G.raf)cancelAnimationFrame(G.raf);
+  G.lastT=performance.now();
+  G.raf=requestAnimationFrame(loop);
+}
+
+const MSPD=140,ESPD=1300;
+function loop(ts){
+  if(G.screen!=='game')return;
+  const dt=ts-(G.lastT||ts);G.lastT=ts;
+  if(ts-G.lastMove>MSPD){moveP();G.lastMove=ts;}
+  if(ts-G.lastEMove>ESPD){moveEnemies();G.lastEMove=ts;}
+  render();
+  G.raf=requestAnimationFrame(loop);
+}
+
+function moveP(){
+  const dirs=[{k:'ArrowUp',k2:'w',dx:0,dy:-1},{k:'ArrowDown',k2:'s',dx:0,dy:1},{k:'ArrowLeft',k2:'a',dx:-1,dy:0},{k:'ArrowRight',k2:'d',dx:1,dy:0}];
+  for(const d of dirs)if(G.keys[d.k])tryMove(G.players[0],d.dx,d.dy);
+  if(G.players[1])for(const d of dirs)if(G.keys[d.k2])tryMove(G.players[1],d.dx,d.dy);
+}
+
+function tryMove(p,dx,dy){
+  if(!p.alive)return;
+  const nx=p.x+dx,ny=p.y+dy;
+  if(nx<0||ny<0||nx>=COLS||ny>=ROWS)return;
+  const t=G.map[ny][nx];
+  if(t==='#')return;
+  const en=G.enemies.find(e=>e.alive&&e.x===nx&&e.y===ny);
+  if(en){beginCombat([p],en);return;}
+  if(G.boss&&G.boss.alive&&G.boss.x===nx&&G.boss.y===ny){beginCombat(G.players.filter(p=>p.alive),G.boss);return;}
+  if(t==='C'){const ch=G.chests.find(c=>c.x===nx&&c.y===ny&&!c.open);if(ch)openChest(ch,p);return;}
+  if(t==='E'){nextZone();return;}
+  p.x=nx;p.y=ny;
+}
+
+function moveEnemies(){
+  const dirs=[{dx:1,dy:0},{dx:-1,dy:0},{dx:0,dy:1},{dx:0,dy:-1}];
+  for(const e of G.enemies){
+    if(!e.alive)continue;
+    const d=dirs[~~(Math.random()*4)];
+    const nx=e.x+d.dx,ny=e.y+d.dy;
+    if(nx<1||ny<1||nx>=COLS-1||ny>=ROWS-1)continue;
+    if(!['.','.'].includes(G.map[ny][nx])&&G.map[ny][nx]!=='E')continue;
+    if(G.map[ny][nx]==='#'||G.map[ny][nx]==='C')continue;
+    if(G.enemies.some(o=>o!==e&&o.alive&&o.x===nx&&o.y===ny))continue;
+    if(G.players.some(p=>p.alive&&p.x===nx&&p.y===ny))continue;
+    e.x=nx;e.y=ny;
+  }
+}
+
+function openChest(ch,p){
+  ch.open=true;G.map[ch.y][ch.x]='.';
+  const it=ch.item;
+  if(it.type==='heal'){const g=Math.min(p.maxHp,p.currHp+it.val)-p.currHp;p.currHp+=g;notif(`${p.name} found ${it.icon} ${it.name}! +${g} HP`);}
+  else if(it.type==='atk'){p.atk+=it.val;notif(`${p.name} found ${it.icon} ${it.name}! +${it.val} ATK`);}
+  else if(it.type==='def'){p.def+=it.val;notif(`${p.name} found ${it.icon} ${it.name}! +${it.val} DEF`);}
+  updateHUD();
+}
+
+function nextZone(){
+  G.zoneIdx=Math.min(G.zoneIdx+1,ZONES.length-1);
+  document.getElementById('zone-bar').textContent='◈ '+ZONES[G.zoneIdx].name+' ◈';
+  const saved=G.players.map(p=>({...p}));
+  genMap();
+  G.players=saved.map((p,i)=>{p.x=2;p.y=i+2;return p;});
+  const sc=1+G.zoneIdx*0.35;
+  G.enemies.forEach(e=>{e.hp=~~(e.hp*sc);e.currHp=e.hp;e.atk=~~(e.atk*sc);});
+  if(G.zoneIdx===2&&!G.bossSpawned){
+    setTimeout(()=>{G.boss={...BOSS,currHp:BOSS.hp,alive:true,x:G.bossX,y:G.bossY};G.bossSpawned=true;notif('☠️ THE WARDEN HAS APPEARED!');},1200);
+  }
+  notif('⚠ Entering '+ZONES[G.zoneIdx].name+'...');
+  updateHUD();
+}
+
+// RENDER
+function render(){
+  const cv=document.getElementById('map-canvas');const ctx=cv.getContext('2d');
+  const z=ZONES[G.zoneIdx]||ZONES[0];
+  ctx.clearRect(0,0,cv.width,cv.height);
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const t=G.map[y][x],px=x*T,py=y*T;
+    if(t==='#'){ctx.fillStyle=z.wc;ctx.fillRect(px,py,T,T);ctx.fillStyle='#000';ctx.fillRect(px+1,py+1,T-2,T-2);ctx.fillStyle=z.wc+'bb';ctx.fillRect(px+2,py+2,T-4,T-4);}
+    else{ctx.fillStyle=z.fc;ctx.fillRect(px,py,T,T);ctx.strokeStyle='#ffffff06';ctx.strokeRect(px,py,T,T);
+      if(t==='E'){ctx.fillStyle=z.ec+'22';ctx.fillRect(px,py,T,T);ctx.font=(T-10)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🚪',px+T/2,py+T/2);}
+      else if(t==='C'){ctx.font=(T-10)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('📦',px+T/2,py+T/2);}
+    }
+  }
+  for(const e of G.enemies){
+    if(!e.alive)continue;
+    const px=e.x*T,py=e.y*T;
+    ctx.shadowColor=e.color;ctx.shadowBlur=6;
+    ctx.font=(T-8)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.icon,px+T/2,py+T/2);
+    ctx.shadowBlur=0;
+    const hp=e.currHp/e.hp;ctx.fillStyle='#2a0000';ctx.fillRect(px+2,py+1,T-4,4);
+    ctx.fillStyle=hp>.5?'#00cc44':hp>.25?'#ffaa00':'#ff2200';ctx.fillRect(px+2,py+1,(T-4)*hp,4);
+  }
+  if(G.boss&&G.boss.alive){
+    const px=G.boss.x*T,py=G.boss.y*T;
+    const pulse=.5+.5*Math.sin(Date.now()/280);
+    ctx.shadowColor='#ff0044';ctx.shadowBlur=12+pulse*8;
+    ctx.font=(T-2)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(G.boss.icon,px+T/2,py+T/2);
+    ctx.shadowBlur=0;
+    const hp=G.boss.currHp/G.boss.hp;ctx.fillStyle='#2a0000';ctx.fillRect(px+1,py+1,T-2,5);
+    ctx.fillStyle='#ff0044';ctx.fillRect(px+1,py+1,(T-2)*hp,5);
+  }
+  for(const p of G.players){
+    if(!p.alive)continue;
+    const px=p.x*T,py=p.y*T;
+    ctx.shadowColor=p.color;ctx.shadowBlur=10;
+    ctx.font=(T-8)+'px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.icon,px+T/2,py+T/2);
+    ctx.shadowBlur=0;
+    ctx.fillStyle=p.color;ctx.font='bold 8px Courier New';ctx.textAlign='center';ctx.fillText('P'+(p.id+1),px+T/2,py+T-3);
+  }
+}
+
+function updateHUD(){
+  document.getElementById('hud').innerHTML=G.players.map(p=>{
+    const hp=Math.max(0,p.currHp/p.maxHp*100);
+    const xp=p.xp/p.xpN*100;
+    const hc=hp>50?'#ff4400':hp>25?'#ffaa00':'#ff1133';
+    return`<div class="phud"><div class="hname">${p.icon} P${p.id+1}: ${p.name}${p.alive?'':' 💀'}</div><div class="hclass">Lv.${p.level} ${CLASSES.find(c=>c.name===p.name)?.name||p.name}</div><div class="hpbw"><div class="hpb" style="width:${hp}%;background:${hc}"></div></div><div class="hpt">HP ${p.currHp}/${p.maxHp}</div><div class="hstats">⚔️${p.atk} 🛡️${p.def} 💨${p.agi}</div><div class="xpbw"><div class="xpb" style="width:${xp}%"></div></div><div style="font-size:.6rem;color:#3a3a3a">XP ${p.xp}/${p.xpN}</div></div>`;
+  }).join('');
+}
+
+// COMBAT
+function beginCombat(players,enemy){
+  if(G.screen==='combat')return;
+  G.screen='combat';
+  const ap=players.filter(p=>p.alive);
+  G.cs={
+    players:ap.map(p=>({...p})),
+    enemy:{...enemy},
+    eref:enemy,
+    turnOrder:[],curTurn:0,round:0,
+    bBonus:{},bTurns:{},waiting:false,over:false
+  };
+  const all=[...ap.map(p=>({...p,isP:true})),{...enemy,isP:false}];
+  all.sort((a,b)=>b.agi-a.agi);
+  G.cs.turnOrder=all;
+  for(const p of ap){G.cs.bBonus[p.id]=0;G.cs.bTurns[p.id]=0;}
+  showScreen('combat-screen');
+  document.getElementById('clog').innerHTML='';
+  addLog(`⚔ Encountered: ${enemy.name}${enemy.isBoss?' ☠️ BOSS':''}!`,enemy.isBoss?'boss':'sys');
+  procTurn();
+}
+
+function renderCombat(){
+  const cs=G.cs;if(!cs)return;
+  const cur=cs.turnOrder[cs.curTurn%cs.turnOrder.length];
+  const pCards=cs.players.map(p=>{
+    const ia=cur.isP&&cur.id===p.id;
+    const hp=Math.max(0,p.currHp/p.maxHp*100);
+    const hc=hp>50?'#ff4400':hp>25?'#ffaa00':'#ff1133';
+    const br=cs.bTurns[p.id]>0;
+    return`<div class="ccard${ia?' aturn':''}"><div class="ccicon">${p.icon}${br?'🔥':''}</div><div class="ccname" style="color:${p.color}">${p.name}</div><div class="cchp">HP ${p.currHp}/${p.maxHp}</div><div class="hpbw" style="width:120px;margin:auto"><div class="hpb" style="width:${hp}%;background:${hc}"></div></div><div style="font-size:.65rem;color:#555;margin-top:4px">⚔️${p.atk+(cs.bBonus[p.id]||0)} 🛡️${p.def} Lv${p.level}</div></div>`;
+  }).join('<div class="vs" style="align-self:center">+</div>');
+  const e=cs.enemy;const ia2=!cur.isP;
+  const ehp=Math.max(0,e.currHp/e.hp*100);
+  const eCard=`<div class="ccard ecard${ia2?' aturn':''}"><div class="ccicon">${e.icon}</div><div class="ccname" style="color:${e.color||'#ff4444'}">${e.name}</div><div class="cchp">HP ${e.currHp}/${e.hp}</div><div class="hpbw" style="width:120px;margin:auto"><div class="hpb" style="width:${ehp}%;background:#ff0044"></div></div><div style="font-size:.65rem;color:#555;margin-top:4px">⚔️${e.atk} 🛡️${e.def}</div></div>`;
+  document.getElementById('arena').innerHTML=pCards+'<div class="vs">VS</div>'+eCard;
+  const who=cur.isP?`${cur.name} (P${cur.id+1})`:e.name;
+  document.getElementById('turn-ind').textContent=`— ${who.toUpperCase()}'S TURN —`;
+  renderActs(cur);
+}
+
+function renderActs(cur){
+  const ac=document.getElementById('cactions');
+  if(!cur.isP||G.cs.waiting||G.cs.over){ac.innerHTML='';return;}
+  const p=G.cs.players.find(pl=>pl.id===cur.id);if(!p)return;
+  ac.innerHTML=`<button class="abtn" onclick="act('atk')">⚔️ ATTACK</button><button class="abtn" onclick="act('sp')" ${p.specialUsed?'disabled':''}>✨ SPECIAL${p.specialUsed?' (USED)':''}</button><button class="abtn" onclick="act('flee')">🏃 FLEE</button>`;
+}
+
+function act(a){
+  const cs=G.cs;if(!cs||cs.waiting||cs.over)return;
+  const cur=cs.turnOrder[cs.curTurn%cs.turnOrder.length];
+  if(!cur.isP)return;
+  const p=cs.players.find(pl=>pl.id===cur.id);
+  const e=cs.enemy;
+  cs.waiting=true;
+  document.getElementById('cactions').innerHTML='';
+  if(a==='atk'){
+    const dmg=Math.max(1,(p.atk+(cs.bBonus[p.id]||0))-e.def+rand(-3,4));
+    e.currHp-=dmg;
+    addLog(`${p.icon} ${p.name} hits ${e.name} for ${dmg} damage!`,'dmg');
+  }else if(a==='sp'){
+    p.specialUsed=true;
+    if(p.special==='adrenaline'){const h=25;p.currHp=Math.min(p.maxHp,p.currHp+h);addLog(`${p.icon} Adrenaline Rush! +${h} HP!`,'hl');}
+    else if(p.special==='shadowstrike'){const dmg=p.atk*2+rand(0,6);e.currHp-=dmg;addLog(`${p.icon} Shadow Strike! ${dmg} damage (DEF ignored)!`,'sp');}
+    else if(p.special==='berserk'){cs.bBonus[p.id]=12;cs.bTurns[p.id]=3;addLog(`${p.icon} Berserker Rage! ATK+12 for 3 turns!`,'sp');}
+  }else if(a==='flee'){
+    const ch=p.agi/(p.agi+e.agi)*100;
+    if(Math.random()*100<ch){addLog(`${p.icon} ${p.name} escaped!`,'sys');setTimeout(()=>endCombat(false),900);return;}
+    else addLog(`${p.icon} ${p.name} failed to flee!`,'sys');
+  }
+  if(cs.eref)cs.eref.currHp=e.currHp;
+  if(e.currHp<=0){e.currHp=0;renderCombat();addLog(`💥 ${e.name} defeated!`,'sys');setTimeout(()=>endCombat(true),1100);return;}
+  renderCombat();
+  setTimeout(()=>{cs.waiting=false;advTurn();},550);
+}
+
+function procTurn(){
+  const cs=G.cs;if(!cs||cs.over)return;
+  const cur=cs.turnOrder[cs.curTurn%cs.turnOrder.length];
+  if(cur.isP){
+    const p=cs.players.find(pl=>pl.id===cur.id);
+    if(p&&cs.bTurns[p.id]>0){cs.bTurns[p.id]--;if(cs.bTurns[p.id]===0){cs.bBonus[p.id]=0;addLog(`${p.name}'s Rage fades.`,'sys');}}
+    cs.waiting=false;renderCombat();
+  }else{cs.waiting=true;renderCombat();setTimeout(enemyTurn,950);}
+}
+
+function enemyTurn(){
+  const cs=G.cs;if(!cs||cs.over)return;
+  const e=cs.enemy;
+  const alive=cs.players.filter(p=>p.currHp>0);
+  if(!alive.length){checkGO();return;}
+  const tgt=alive.reduce((a,b)=>a.currHp<b.currHp?a:b);
+  if(e.isBoss&&cs.round%3===0){
+    for(const p of alive){const d=Math.max(1,e.atk-p.def+rand(0,8));p.currHp-=d;addLog(`☠️ Warden's Surge hits ${p.name} for ${d}!`,'boss');}
+  }else{
+    const dmg=Math.max(1,e.atk-tgt.def+rand(-3,5));tgt.currHp-=dmg;
+    addLog(`${e.icon} ${e.name} hits ${tgt.name} for ${dmg}!`,'dmg');
+  }
+  for(const cp of cs.players){const mp=G.players.find(p=>p.id===cp.id);if(mp)mp.currHp=cp.currHp;}
+  cs.round++;renderCombat();
+  if(cs.players.every(p=>p.currHp<=0)){addLog('All survivors fell...','sys');setTimeout(checkGO,900);return;}
+  setTimeout(()=>{cs.waiting=false;advTurn();},650);
+}
+
+function advTurn(){
+  const cs=G.cs;if(!cs||cs.over)return;
+  cs.curTurn++;
+  for(let s=0;s<10;s++){
+    const cur=cs.turnOrder[cs.curTurn%cs.turnOrder.length];
+    if(cur.isP){const cp=cs.players.find(p=>p.id===cur.id);if(cp&&cp.currHp<=0){cs.curTurn++;continue;}}
+    break;
+  }
+  procTurn();
+}
+
+function endCombat(won){
+  const cs=G.cs;cs.over=true;
+  if(won){
+    const e=cs.enemy;G.totalKills++;G.enemiesKilled++;
+    if(cs.eref)cs.eref.alive=false;
+    if(e.isBoss){showWin();return;}
+    for(const p of cs.players)gainXP(p,e.xp);
+    if(Math.random()<.5){const l=LOOT[~~(Math.random()*LOOT.length)];for(const p of cs.players)applyLoot(p,l);addLog(`📦 Loot: ${l.icon} ${l.name}!`,'hl');}
+    addLog('Victory!','sys');
+    for(const cp of cs.players){const mp=G.players.find(p=>p.id===cp.id);if(mp)Object.assign(mp,{currHp:cp.currHp,level:cp.level,xp:cp.xp,xpN:cp.xpN,maxHp:cp.maxHp,atk:cp.atk,def:cp.def});}
+    if(G.enemiesKilled>=5&&!G.bossSpawned&&G.zoneIdx===2){G.boss={...BOSS,currHp:BOSS.hp,alive:true,x:G.bossX,y:G.bossY};G.bossSpawned=true;notif('☠️ THE WARDEN APPEARS!');}
+    updateHUD();
+    setTimeout(()=>{G.cs=null;showScreen('game-screen');G.screen='game';G.lastT=performance.now();G.raf=requestAnimationFrame(loop);},1100);
+  }else{
+    for(const cp of cs.players){const mp=G.players.find(p=>p.id===cp.id);if(mp)mp.currHp=cp.currHp;}
+    G.cs=null;showScreen('game-screen');G.screen='game';G.lastT=performance.now();G.raf=requestAnimationFrame(loop);
+  }
+}
+
+function checkGO(){
+  if(G.players.every(p=>p.currHp<=0)){if(G.cs)G.cs.over=true;showGO();}
+}
+
+function gainXP(p,amt){
+  p.xp+=amt;
+  while(p.xp>=p.xpN){p.xp-=p.xpN;p.level++;p.xpN=~~(p.xpN*1.5);p.maxHp+=15;p.currHp=Math.min(p.maxHp,p.currHp+15);p.atk+=3;p.def+=2;
+    addLog(`🌟 ${p.name} → Level ${p.level}!`,'sys');notif(`🌟 ${p.name} LEVEL UP! Lv.${p.level}`);}
+}
+
+function applyLoot(p,l){
+  if(l.type==='heal')p.currHp=Math.min(p.maxHp,p.currHp+l.val);
+  else if(l.type==='atk')p.atk+=l.val;
+  else if(l.type==='def')p.def+=l.val;
+}
+
+function addLog(msg,type=''){
+  const log=document.getElementById('clog');if(!log)return;
+  const d=document.createElement('div');d.className='le '+(type||'');d.textContent='› '+msg;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+
+function showGO(){
+  const el=~~((Date.now()-G.startTime)/1000);
+  document.getElementById('go-stats').innerHTML=`Enemies Defeated: ${G.totalKills}<br>Zone Reached: ${ZONES[G.zoneIdx].name}<br>Time Survived: ${el}s`;
+  showScreen('go-screen');
+}
+
+function showWin(){
+  const el=~~((Date.now()-G.startTime)/1000);
+  const st=G.players.map(p=>`${p.icon} ${p.name} — Lv.${p.level} | ${Math.max(0,p.currHp)}/${p.maxHp} HP`).join('<br>');
+  document.getElementById('win-stats').innerHTML=`${st}<br>Enemies Defeated: ${G.totalKills}<br>Time: ${el}s`;
+  showScreen('win-screen');
+}
+
+function resetGame(){if(G.raf)cancelAnimationFrame(G.raf);initG();showScreen('mode-screen');}
+function rand(a,b){return~~(Math.random()*(b-a+1))+a;}
+function notif(msg){const n=document.createElement('div');n.className='notif';n.textContent=msg;document.body.appendChild(n);setTimeout(()=>n.remove(),2200);}
+
+document.addEventListener('keydown',e=>{
+  G.keys[e.key]=true;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+});
+document.addEventListener('keyup',e=>{G.keys[e.key]=false;});
+
+// Touch / swipe for mobile
+let tx=0,ty=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(G.screen!=='game')return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+  const p=G.players[0];if(!p)return;
+  if(Math.abs(dx)>Math.abs(dy))tryMove(p,dx>0?1:-1,0);
+  else tryMove(p,0,dy>0?1:-1);
+},{passive:true});
+</script>
+</body>
+</html>
